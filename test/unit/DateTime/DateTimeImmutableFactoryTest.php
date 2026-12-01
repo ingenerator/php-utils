@@ -45,6 +45,50 @@ final class DateTimeImmutableFactoryTest extends TestCase
         DateTimeImmutableFactory::fromYmdHis($input);
     }
 
+    #[TestWith(['2017-07-09', '2017-07-09T00:00:00.000000+01:00'])]
+    public function testItFactoriesCorrectObjectFromValidYmdInDefaultTz(string $input, string $expect): void
+    {
+        $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::fromYmd($input));
+        $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+        $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['yesterday'])]
+    #[TestWith(['2017-11-10 26:10:10'])]
+    #[TestWith(['2017-14-10'])]
+    #[TestWith(['10/11/2017'])]
+    public function testItThrowsFromInvalidYmdInput(string $input): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        DateTimeImmutableFactory::fromYmd($input);
+    }
+
+    #[TestWith(['2017-07-09', '2017-07-09T00:00:00.000000+01:00'])]
+    #[TestWith(['', null])]
+    #[TestWith([null, null])]
+    public function testItFactoriesOptionalValidYmd(?string $input, ?string $expect): void
+    {
+        $actual = $this->runWithDefaultTZ(fn (): ?DateTimeImmutable => DateTimeImmutableFactory::fromOptionalYmd($input));
+        if ($expect === null) {
+            $this->assertNull($actual, 'Should return null');
+        } else {
+            $this->assertInstanceOf(DateTimeImmutable::class, $actual);
+            $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+            $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
+        }
+    }
+
+    #[TestWith(['yesterday'])]
+    #[TestWith(['2017-11-10 26:10:10'])]
+    #[TestWith(['2017-14-10'])]
+    #[TestWith(['10/11/2017'])]
+    public function testItThrowsFromInvalidOptionalYmdInput(string $input): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        DateTimeImmutableFactory::fromOptionalYmd($input);
+    }
+
     public function testItFactoriesFromUnixTimestampInDefaultTz(): void
     {
         $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::atUnixSeconds(1600947830));

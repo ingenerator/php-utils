@@ -71,6 +71,23 @@ class DateTimeImmutableFactory
         throw new InvalidArgumentException($input.' is not in the format Y-m-d H:i:s');
     }
 
+    public static function fromYmd(string $input): DateTimeImmutable
+    {
+        return self::fromStrictFormat($input, 'Y-m-d');
+    }
+
+    /**
+     * @return ($input is null ? null : ($input is non-empty-string ? DateTimeImmutable : null))
+     */
+    public static function fromOptionalYmd(?string $input): ?DateTimeImmutable
+    {
+        if ($input === null || $input === '') {
+            return null;
+        }
+
+        return self::fromYmd($input);
+    }
+
     public static function fromStrictFormat(string $value, string $format): DateTimeImmutable
     {
         $date = DateTimeImmutable::createFromFormat('!'.$format, $value);
