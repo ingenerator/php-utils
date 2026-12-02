@@ -28,16 +28,9 @@ final class DateTimeImmutableFactoryTest extends TestCase
     #[TestWith(['2017-07-09 10:01:02', '2017-07-09T10:01:02.000000+01:00'])]
     public function testItFactoriesCorrectObjectFromValidYmdhisInDefaultTz(string $input, string $expect): void
     {
-        $old_default = date_default_timezone_get();
-        try {
-            date_default_timezone_set('Europe/London');
-            $actual = DateTimeImmutableFactory::fromYmdHis($input);
-            $this->assertInstanceOf(DateTimeImmutable::class, $actual);
-            $this->assertSame('Europe/London', $actual->getTimezone()->getName());
-            $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
-        } finally {
-            date_default_timezone_set($old_default);
-        }
+        $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::fromYmdHis($input));
+        $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+        $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
     }
 
     #[TestWith([''])]
@@ -52,17 +45,55 @@ final class DateTimeImmutableFactoryTest extends TestCase
         DateTimeImmutableFactory::fromYmdHis($input);
     }
 
+    #[TestWith(['2017-07-09', '2017-07-09T00:00:00.000000+01:00'])]
+    public function testItFactoriesCorrectObjectFromValidYmdInDefaultTz(string $input, string $expect): void
+    {
+        $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::fromYmd($input));
+        $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+        $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
+    }
+
+    #[TestWith([''])]
+    #[TestWith(['yesterday'])]
+    #[TestWith(['2017-11-10 26:10:10'])]
+    #[TestWith(['2017-14-10'])]
+    #[TestWith(['10/11/2017'])]
+    public function testItThrowsFromInvalidYmdInput(string $input): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        DateTimeImmutableFactory::fromYmd($input);
+    }
+
+    #[TestWith(['2017-07-09', '2017-07-09T00:00:00.000000+01:00'])]
+    #[TestWith(['', null])]
+    #[TestWith([null, null])]
+    public function testItFactoriesOptionalValidYmd(?string $input, ?string $expect): void
+    {
+        $actual = $this->runWithDefaultTZ(fn (): ?DateTimeImmutable => DateTimeImmutableFactory::fromOptionalYmd($input));
+        if ($expect === null) {
+            $this->assertNull($actual, 'Should return null');
+        } else {
+            $this->assertInstanceOf(DateTimeImmutable::class, $actual);
+            $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+            $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
+        }
+    }
+
+    #[TestWith(['yesterday'])]
+    #[TestWith(['2017-11-10 26:10:10'])]
+    #[TestWith(['2017-14-10'])]
+    #[TestWith(['10/11/2017'])]
+    public function testItThrowsFromInvalidOptionalYmdInput(string $input): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        DateTimeImmutableFactory::fromOptionalYmd($input);
+    }
+
     public function testItFactoriesFromUnixTimestampInDefaultTz(): void
     {
-        try {
-            $old_default = date_default_timezone_get();
-            date_default_timezone_set('Europe/London');
-            $actual = DateTimeImmutableFactory::atUnixSeconds(1600947830);
-            $this->assertSame('Europe/London', $actual->getTimezone()->getName());
-            $this->assertSame('2020-09-24T12:43:50+01:00', $actual->format(DateTime::ATOM));
-        } finally {
-            date_default_timezone_set($old_default);
-        }
+        $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::atUnixSeconds(1600947830));
+        $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+        $this->assertSame('2020-09-24T12:43:50+01:00', $actual->format(DateTime::ATOM));
     }
 
     #[TestWith([1598008554.643, '2020-08-21T12:15:54.643000+01:00'])]
@@ -72,15 +103,9 @@ final class DateTimeImmutableFactoryTest extends TestCase
     #[TestWith([1274437650.0, '2010-05-21T11:27:30.000000+01:00'])]
     public function testItFactoriesFromMicrotimeInDefaultTz(int|float|string $val, string $expect): void
     {
-        try {
-            $old_default = date_default_timezone_get();
-            date_default_timezone_set('Europe/London');
-            $actual = DateTimeImmutableFactory::atMicrotime($val);
-            $this->assertSame('Europe/London', $actual->getTimezone()->getName());
-            $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
-        } finally {
-            date_default_timezone_set($old_default);
-        }
+        $actual = $this->runWithDefaultTZ(fn (): DateTimeImmutable => DateTimeImmutableFactory::atMicrotime($val));
+        $this->assertSame('Europe/London', $actual->getTimezone()->getName());
+        $this->assertSame($expect, $actual->format('Y-m-d\TH:i:s.uP'));
     }
 
     #[TestWith(['2020-03-04 10:11:12', 'Y-m-d H:i:s', '2020-03-04T10:11:12.000000+00:00'])]
@@ -183,5 +208,24 @@ final class DateTimeImmutableFactoryTest extends TestCase
         $this->assertSame('00:00:00.000000', $result->format('H:i:s.u'), 'Time is midnight');
         $this->assertLessThanOrEqual($after, $result, 'Should be after start of test');
         $this->assertGreaterThanOrEqual($before, $result, 'Should be before end of test (ignoring time)');
+    }
+
+    /**
+     * @template T of mixed
+     *
+     * @param callable():T $callable
+     *
+     * @return T
+     */
+    private function runWithDefaultTZ(callable $callable, string $tz = 'Europe/London'): mixed
+    {
+        $old_default = date_default_timezone_get();
+        try {
+            date_default_timezone_set($tz);
+
+            return $callable();
+        } finally {
+            date_default_timezone_set($old_default);
+        }
     }
 }

@@ -1,5 +1,11 @@
 ### Unreleased
 
+## v3.1.0 (2026-12-01)
+
+* `DateTimeImmutableFactory::fromYmd()` to build from strict `Y-m-d` string, and
+  `::fromOptionalYmd()` to provide a `DateTimeImmutable` or `null` if input is 
+  empty or null. 
+
 ### v3.0.1 (2026-11-24)
 
 * Make AbstractArrayRepository constructor public
