@@ -1,5 +1,9 @@
 ### Unreleased
 
+## v3.2.0 (2026-12-09)
+
+* Add `DateIntervalUtils::toSeconds()` to convert any DateInterval to a consistent number of seconds.
+
 ## v3.1.0 (2026-12-01)
 
 * `DateTimeImmutableFactory::fromYmd()` to build from strict `Y-m-d` string, and

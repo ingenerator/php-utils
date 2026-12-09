@@ -46,4 +46,76 @@ final class DateIntervalUtilsTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         DateIntervalUtils::toHuman($interval);
     }
+
+    /**
+     * @return iterable<string, array{DateInterval, int}>
+     */
+    public static function provider_to_seconds(): iterable
+    {
+        $seconds_per_hour = 60 * 60;
+        $seconds_per_day = $seconds_per_hour * 24;
+
+        yield 'one second' => [new DateInterval('PT1S'), 1];
+        yield '59 seconds' => [new DateInterval('PT59S'), 59];
+        yield 'one minute' => [new DateInterval('PT60S'), 60];
+
+        yield '59 minutes 59 seconds' => [
+            new DateInterval('PT59M59S'),
+            $seconds_per_hour - 1,
+        ];
+
+        yield 'one hour' => [
+            new DateInterval('PT1H'),
+            $seconds_per_hour,
+        ];
+
+        yield 'one day' => [
+            new DateInterval('P1D'),
+            $seconds_per_day,
+        ];
+
+        yield 'one hundred days' => [
+            new DateInterval('P100D'),
+            $seconds_per_day * 100,
+        ];
+
+        yield 'one year' => [
+            new DateInterval('P1Y'),
+            $seconds_per_day * 365,
+        ];
+
+        // Months use a standard number of hours per month so that the seconds is always consistent to the correct
+        // proportion of the seconds in a year.
+        $seconds_per_month = (int) ((365 * $seconds_per_day) / 12);
+        yield 'one month' => [
+            new DateInterval('P1M'),
+            $seconds_per_month,
+        ];
+
+        yield 'two months' => [
+            new DateInterval('P2M'),
+            2 * $seconds_per_month,
+        ];
+
+        yield 'two months and 3 days' => [
+            new DateInterval('P2M3D'),
+            (2 * $seconds_per_month) + (3 * $seconds_per_day),
+        ];
+
+        yield '11 months and an extra hour' => [
+            new DateInterval('P11MT1H'),
+            (11 * $seconds_per_month) + $seconds_per_hour,
+        ];
+
+        yield 'twelve months (= 1 year)' => [
+            new DateInterval('P12M'),
+            365 * $seconds_per_day,
+        ];
+    }
+
+    #[DataProvider('provider_to_seconds')]
+    public function testToSecondsCalculatesCorrectNumberOfSeconds(DateInterval $interval, int $seconds): void
+    {
+        $this->assertSame($seconds, DateIntervalUtils::toSeconds($interval));
+    }
 }
