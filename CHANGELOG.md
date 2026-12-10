@@ -1,5 +1,9 @@
 ### Unreleased
 
+## v3.2.1 (2026-12-10)
+
+* fix: Do not mutate passed DateInterval object inside `DateIntervalUtils::toSeconds`
+
 ## v3.2.0 (2026-12-09)
 
 * Add `DateIntervalUtils::toSeconds()` to convert any DateInterval to a consistent number of seconds.
