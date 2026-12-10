@@ -116,6 +116,8 @@ final class DateIntervalUtilsTest extends TestCase
     #[DataProvider('provider_to_seconds')]
     public function testToSecondsCalculatesCorrectNumberOfSeconds(DateInterval $interval, int $seconds): void
     {
+        $original = clone $interval;
         $this->assertSame($seconds, DateIntervalUtils::toSeconds($interval));
+        $this->assertEquals($original, $interval, 'Passed object is not mutated');
     }
 }

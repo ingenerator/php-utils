@@ -78,6 +78,7 @@ class DateIntervalUtils
      */
     public static function toSeconds(DateInterval $interval): int
     {
+        $interval = clone $interval;
         if ($interval->m) {
             // Adding a DateInterval with a `month` component would produce a varying number of seconds depending on
             // the length of the month (e.g. "P2M" from January 2026 will be 31 + 28 days, "P3M" would be 31 + 28 + 31).
